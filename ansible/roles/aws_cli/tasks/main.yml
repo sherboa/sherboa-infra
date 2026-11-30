@@ -1,0 +1,79 @@
+
+---
+- name: Validate supported architecture
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.architecture in aws_cli_arch_map
+    fail_msg: >-
+      AWS CLI installation is not supported on architecture
+      {{ ansible_facts.architecture }}.
+
+- name: Check AWS CLI installation
+  ansible.builtin.stat:
+    path: "{{ aws_cli_bin_dir }}/aws"
+  register: aws_cli_binary
+
+- name: Install AWS CLI installer prerequisites
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - curl
+      - unzip
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  when: not aws_cli_binary.stat.exists
+
+- name: Download AWS CLI v2 installer
+  ansible.builtin.get_url:
+    url: >-
+      https://awscli.amazonaws.com/awscli-exe-linux-{{
+        aws_cli_arch_map[ansible_facts.architecture]
+      }}.zip
+    dest: "{{ aws_cli_archive }}"
+    mode: "0644"
+  when: not aws_cli_binary.stat.exists
+
+- name: Create AWS CLI installer directory
+  ansible.builtin.file:
+    path: "{{ aws_cli_download_dir }}"
+    state: directory
+    mode: "0755"
+  when: not aws_cli_binary.stat.exists
+
+- name: Extract AWS CLI installer
+  ansible.builtin.unarchive:
+    src: "{{ aws_cli_archive }}"
+    dest: "{{ aws_cli_download_dir }}"
+    remote_src: true
+    creates: "{{ aws_cli_download_dir }}/aws/install"
+  when: not aws_cli_binary.stat.exists
+
+- name: Install AWS CLI v2
+  ansible.builtin.command:
+    cmd: >-
+      {{ aws_cli_download_dir }}/aws/install
+      --install-dir {{ aws_cli_install_dir }}
+      --bin-dir {{ aws_cli_bin_dir }}
+    creates: "{{ aws_cli_bin_dir }}/aws"
+  when: not aws_cli_binary.stat.exists
+
+- name: Verify AWS CLI installation
+  ansible.builtin.command:
+    cmd: "{{ aws_cli_bin_dir }}/aws --version"
+  register: aws_cli_version_result
+  changed_when: false
+
+- name: Display AWS CLI version
+  ansible.builtin.debug:
+    msg: "{{ aws_cli_version_result.stdout }}"
+
+- name: Clean up AWS CLI installer files
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "{{ aws_cli_download_dir }}"
+    - "{{ aws_cli_archive }}"
+  when: not aws_cli_binary.stat.exists
+

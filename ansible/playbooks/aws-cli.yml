@@ -1,0 +1,8 @@
+---
+- name: Install and configure AWS CLI
+  hosts: sherboa
+  become: true
+  gather_facts: true
+
+  roles:
+    - aws_cli

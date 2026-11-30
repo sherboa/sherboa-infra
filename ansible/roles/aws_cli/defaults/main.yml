@@ -1,0 +1,13 @@
+---
+# AWS CLI v2 installation
+aws_cli_install_dir: /usr/local/aws-cli
+aws_cli_bin_dir: /usr/local/bin
+
+# Temporary installer files
+aws_cli_download_dir: /tmp/aws-cli-installer
+aws_cli_archive: /tmp/awscliv2.zip
+
+# Supported Linux architectures
+aws_cli_arch_map:
+  x86_64: x86_64
+  aarch64: aarch64
