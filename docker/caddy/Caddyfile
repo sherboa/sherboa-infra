@@ -9,6 +9,8 @@
 api.sherboa.com {
 	encode zstd gzip
 
+	tls /etc/caddy/certs/origin.pem /etc/caddy/certs/origin-key.pem
+
 	reverse_proxy sherboa-engine:8000 {
 		header_up X-Forwarded-For {client_ip}
 	}

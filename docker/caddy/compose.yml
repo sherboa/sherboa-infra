@@ -13,6 +13,8 @@ services:
       - /opt/sherboa/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - /srv/sherboa-caddy/data:/data
       - /srv/sherboa-caddy/config:/config
+      - /srv/sherboa-caddy/certs/origin.pem:/etc/caddy/certs/origin.pem:ro
+      - /srv/sherboa-caddy/certs/origin-key.pem:/etc/caddy/certs/origin-key.pem:ro
 
     networks:
       sherboa-network:
