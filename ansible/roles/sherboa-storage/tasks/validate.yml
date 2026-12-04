@@ -1,0 +1,29 @@
+---
+- name: Validate EBS Volume ID
+  ansible.builtin.assert:
+    that:
+      - sherboa_data_volume_id | length > 0
+      - sherboa_data_volume_id is match('^vol-[0-9a-fA-F]{8,}$')
+    fail_msg: >-
+      sherboa_data_volume_id must contain a valid AWS EBS Volume ID.
+
+- name: Validate filesystem configuration
+  ansible.builtin.assert:
+    that:
+      - sherboa_data_filesystem == "ext4"
+      - sherboa_data_filesystem_label | length > 0
+    fail_msg: "Only ext4 filesystems with a non-empty label are supported."
+
+- name: Validate mount configuration
+  ansible.builtin.assert:
+    that:
+      - sherboa_data_mount_point == "/srv/sherboa-data"
+      - sherboa_data_mount_options | length > 0
+    fail_msg: "The Sherboa data volume must use /srv/sherboa-data."
+
+- name: Validate device discovery configuration
+  ansible.builtin.assert:
+    that:
+      - sherboa_data_device_max_attempts | int > 0
+      - sherboa_data_device_retry_interval | int > 0
+    fail_msg: "Device discovery attempts and retry interval must be positive."

@@ -1,0 +1,35 @@
+---
+- name: Normalize expected EBS Volume ID
+  ansible.builtin.set_fact:
+    sherboa_data_expected_serial: >-
+      {{ sherboa_data_volume_id | regex_replace('-', '') | lower }}
+
+- name: Wait for the expected EBS device
+  ansible.builtin.shell:
+    cmd: |
+      for device in /dev/nvme*n1; do
+        [ -b "$device" ] || continue
+
+        serial=$(lsblk -dn -o SERIAL "$device" | tr -d '[:space:]-' | tr '[:upper:]' '[:lower:]')
+
+        if [ "$serial" = "{{ sherboa_data_expected_serial }}" ]; then
+          printf '%s\n' "$device"
+          exit 0
+        fi
+      done
+
+      exit 1
+  register: sherboa_data_device_lookup
+  changed_when: false
+  failed_when: false
+  retries: "{{ sherboa_data_device_max_attempts }}"
+  delay: "{{ sherboa_data_device_retry_interval }}"
+  until: sherboa_data_device_lookup.rc == 0
+
+- name: Store identified EBS device
+  ansible.builtin.set_fact:
+    sherboa_data_device: "{{ sherboa_data_device_lookup.stdout | trim }}"
+
+- name: Display identified EBS device
+  ansible.builtin.debug:
+    msg: "EBS volume {{ sherboa_data_volume_id }} identified as {{ sherboa_data_device }}"

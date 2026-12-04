@@ -1,0 +1,71 @@
+---
+- name: Inspect EBS device signatures
+  ansible.builtin.command:
+    argv:
+      - wipefs
+      - --no-act
+      - --noheadings
+      - --output
+      - TYPE
+      - "{{ sherboa_data_device }}"
+  register: sherboa_data_signatures
+  changed_when: false
+
+- name: Inspect existing filesystem type
+  ansible.builtin.command:
+    argv:
+      - blkid
+      - -p
+      - -o
+      - value
+      - -s
+      - TYPE
+      - "{{ sherboa_data_device }}"
+  register: sherboa_data_filesystem_probe
+  changed_when: false
+  failed_when: sherboa_data_filesystem_probe.rc not in [0, 2]
+
+- name: Store filesystem inspection results
+  ansible.builtin.set_fact:
+    sherboa_data_signature_types: >-
+      {{
+        sherboa_data_signatures.stdout_lines
+        | map('trim')
+        | reject('equalto', '')
+        | list
+      }}
+    sherboa_data_detected_filesystem: >-
+      {{ sherboa_data_filesystem_probe.stdout | trim }}
+
+- name: Reject unsupported disk signatures
+  ansible.builtin.assert:
+    that:
+      - >-
+        sherboa_data_signature_types | length == 0
+        or
+        (
+          sherboa_data_signature_types | length == 1
+          and sherboa_data_signature_types[0] == sherboa_data_filesystem
+          and sherboa_data_detected_filesystem == sherboa_data_filesystem
+        )
+    fail_msg: >-
+      Unsupported or ambiguous signatures detected on
+      {{ sherboa_data_device }}.
+      Signatures: {{ sherboa_data_signature_types }}.
+      Filesystem: {{ sherboa_data_detected_filesystem }}.
+      No changes have been made to the device.
+
+- name: Classify EBS device
+  ansible.builtin.set_fact:
+    sherboa_data_device_is_empty: "{{ sherboa_data_signature_types | length == 0 }}"
+    sherboa_data_device_has_filesystem: >-
+      {{ sherboa_data_detected_filesystem == sherboa_data_filesystem }}
+
+- name: Display EBS inspection result
+  ansible.builtin.debug:
+    msg: >-
+      {% if sherboa_data_device_is_empty %}
+      EBS device is empty and requires explicit filesystem initialization.
+      {% else %}
+      Existing ext4 filesystem detected. Existing data will be preserved.
+      {% endif %}

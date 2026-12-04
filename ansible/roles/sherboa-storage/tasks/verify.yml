@@ -1,0 +1,58 @@
+---
+- name: Verify mounted EBS filesystem UUID
+  ansible.builtin.command:
+    argv:
+      - findmnt
+      - --noheadings
+      - --output
+      - UUID
+      - --mountpoint
+      - "{{ sherboa_data_mount_point }}"
+  register: sherboa_data_mounted_uuid
+  changed_when: false
+
+- name: Verify mounted EBS device source
+  ansible.builtin.command:
+    argv:
+      - findmnt
+      - --noheadings
+      - --output
+      - SOURCE
+      - --mountpoint
+      - "{{ sherboa_data_mount_point }}"
+  register: sherboa_data_mounted_source
+  changed_when: false
+
+- name: Resolve mounted device path
+  ansible.builtin.command:
+    argv:
+      - readlink
+      - -f
+      - "{{ sherboa_data_mounted_source.stdout | trim }}"
+  register: sherboa_data_mounted_real_device
+  changed_when: false
+
+- name: Assert expected EBS filesystem and device are mounted
+  ansible.builtin.assert:
+    that:
+      - sherboa_data_mounted_uuid.stdout | trim == sherboa_data_uuid
+      - >-
+        sherboa_data_mounted_real_device.stdout | trim
+        == sherboa_data_real_device.stdout | trim
+    fail_msg: >-
+      The expected EBS filesystem and device are not mounted at
+      {{ sherboa_data_mount_point }}.
+
+- name: Set persistent data directory ownership and permissions
+  ansible.builtin.file:
+    path: "{{ sherboa_data_mount_point }}"
+    state: directory
+    owner: "{{ sherboa_data_uid }}"
+    group: "{{ sherboa_data_gid }}"
+    mode: "{{ sherboa_data_directory_mode }}"
+
+- name: Report successful EBS configuration
+  ansible.builtin.debug:
+    msg: >-
+      EBS volume {{ sherboa_data_volume_id }} is mounted at
+      {{ sherboa_data_mount_point }} with UUID {{ sherboa_data_uuid }}.

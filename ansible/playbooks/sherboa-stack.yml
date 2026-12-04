@@ -1,9 +1,19 @@
 ---
-- name: Prepare Sherboa Docker stack
+- name: Prepare Sherboa stack
   hosts: sherboa
   become: true
   gather_facts: true
 
+  # Default behavior: use the host's existing persistent storage.
+  # Hosts that require Ansible-managed EBS must override this variable.
+  vars:
+    sherboa_manage_data_volume: false
+
+  pre_tasks:
+    - name: Configure persistent EBS storage when managed by Ansible
+      ansible.builtin.include_role:
+        name: sherboa-storage
+      when: sherboa_manage_data_volume | bool
+
   roles:
     - sherboa-stack
-

@@ -1,0 +1,137 @@
+---
+- name: Read EBS filesystem UUID
+  ansible.builtin.command:
+    argv:
+      - blkid
+      - -s
+      - UUID
+      - -o
+      - value
+      - "{{ sherboa_data_device }}"
+  register: sherboa_data_uuid_result
+  changed_when: false
+
+- name: Require a valid filesystem UUID
+  ansible.builtin.assert:
+    that:
+      - sherboa_data_uuid_result.stdout | trim | length > 0
+    fail_msg: "No filesystem UUID found on {{ sherboa_data_device }}."
+
+- name: Store EBS filesystem UUID
+  ansible.builtin.set_fact:
+    sherboa_data_uuid: "{{ sherboa_data_uuid_result.stdout | trim }}"
+
+- name: Inspect existing fstab entries for Sherboa data mount
+  ansible.builtin.command:
+    argv:
+      - findmnt
+      - --fstab
+      - --noheadings
+      - --output
+      - SOURCE,FSTYPE,OPTIONS
+      - --mountpoint
+      - "{{ sherboa_data_mount_point }}"
+  register: sherboa_data_fstab_entry
+  changed_when: false
+  failed_when: false
+
+- name: Validate existing fstab entry
+  ansible.builtin.assert:
+    that:
+      - >-
+        sherboa_data_fstab_entry.rc != 0
+        or
+        (
+          sherboa_data_fstab_entry.stdout.split()[0]
+          == 'UUID=' ~ sherboa_data_uuid
+          and sherboa_data_fstab_entry.stdout.split()[1]
+          == sherboa_data_filesystem
+        )
+    fail_msg: >-
+      An existing /etc/fstab entry conflicts with the expected Sherboa
+      data volume at {{ sherboa_data_mount_point }}.
+      Refusing to overwrite it.
+
+- name: Resolve expected EBS device path
+  ansible.builtin.command:
+    argv:
+      - readlink
+      - -f
+      - "{{ sherboa_data_device }}"
+  register: sherboa_data_real_device
+  changed_when: false
+
+- name: Check whether mount point is already mounted
+  ansible.builtin.command:
+    argv:
+      - findmnt
+      - --noheadings
+      - --output
+      - SOURCE
+      - --mountpoint
+      - "{{ sherboa_data_mount_point }}"
+  register: sherboa_data_existing_mount
+  changed_when: false
+  failed_when: false
+
+- name: Resolve existing mount source
+  ansible.builtin.command:
+    argv:
+      - readlink
+      - -f
+      - "{{ sherboa_data_existing_mount.stdout | trim }}"
+  register: sherboa_data_existing_mount_device
+  changed_when: false
+  when: sherboa_data_existing_mount.rc == 0
+
+- name: Reject mount point occupied by another device
+  ansible.builtin.assert:
+    that:
+      - >-
+        sherboa_data_existing_mount.rc != 0
+        or
+        sherboa_data_existing_mount_device.stdout | trim
+        == sherboa_data_real_device.stdout | trim
+    fail_msg: >-
+      {{ sherboa_data_mount_point }} is already mounted from a different
+      device. Refusing to replace the existing mount.
+
+- name: Ensure mount point exists
+  ansible.builtin.file:
+    path: "{{ sherboa_data_mount_point }}"
+    state: directory
+  when: sherboa_data_existing_mount.rc != 0
+
+- name: Inspect unmounted mount point contents
+  ansible.builtin.command:
+    argv:
+      - find
+      - "{{ sherboa_data_mount_point }}"
+      - -mindepth
+      - "1"
+      - -maxdepth
+      - "1"
+      - -print
+      - -quit
+  register: sherboa_data_mount_point_contents
+  changed_when: false
+  when: sherboa_data_existing_mount.rc != 0
+
+- name: Reject non-empty unmounted mount point
+  ansible.builtin.assert:
+    that:
+      - sherboa_data_mount_point_contents.stdout | trim == ""
+    fail_msg: >-
+      {{ sherboa_data_mount_point }} contains files but is not mounted.
+      Refusing to hide existing data beneath the EBS mount.
+  when: sherboa_data_existing_mount.rc != 0
+
+- name: Configure persistent EBS mount
+  ansible.posix.mount:
+    src: "UUID={{ sherboa_data_uuid }}"
+    path: "{{ sherboa_data_mount_point }}"
+    fstype: "{{ sherboa_data_filesystem }}"
+    opts: "{{ sherboa_data_mount_options }}"
+    dump: "0"
+    passno: "2"
+    state: mounted

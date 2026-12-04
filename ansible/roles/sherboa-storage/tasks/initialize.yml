@@ -1,0 +1,21 @@
+---
+- name: Require explicit authorization to initialize empty EBS device
+  ansible.builtin.assert:
+    that:
+      - sherboa_data_format_enabled | bool
+    fail_msg: >-
+      EBS device {{ sherboa_data_device }} is empty.
+      Filesystem initialization is disabled.
+      Set sherboa_data_format_enabled=true explicitly to authorize formatting.
+  when: sherboa_data_device_is_empty | bool
+
+- name: Create ext4 filesystem on empty EBS device
+  ansible.builtin.command:
+    argv:
+      - mkfs.ext4
+      - -F
+      - -L
+      - "{{ sherboa_data_filesystem_label }}"
+      - "{{ sherboa_data_device }}"
+  when: sherboa_data_device_is_empty | bool
+  changed_when: true

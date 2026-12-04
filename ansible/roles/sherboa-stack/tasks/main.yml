@@ -1,4 +1,23 @@
 ---
+- name: Verify Engine persistent data filesystem is mounted
+  ansible.builtin.command:
+    argv:
+      - findmnt
+      - --noheadings
+      - --mountpoint
+      - "{{ sherboa_engine_data_dir }}"
+  register: sherboa_engine_data_mount
+  changed_when: false
+  failed_when: false
+
+- name: Require Engine persistent data filesystem
+  ansible.builtin.assert:
+    that:
+      - sherboa_engine_data_mount.rc == 0
+    fail_msg: >-
+      {{ sherboa_engine_data_dir }} is not a mounted filesystem.
+      Refusing to deploy Sherboa Engine on the root filesystem.
+
 # Install dependencies required by community.docker
 - name: Install Docker module dependencies
   ansible.builtin.apt:
@@ -33,14 +52,6 @@
     - /srv/sherboa-caddy
     - "{{ sherboa_caddy_data_dir }}"
     - "{{ sherboa_caddy_config_dir }}"
-
-- name: Create Engine persistent data directory
-  ansible.builtin.file:
-    path: "{{ sherboa_engine_data_dir }}"
-    state: directory
-    owner: "{{ sherboa_engine_uid }}"
-    group: "{{ sherboa_engine_gid }}"
-    mode: "0750"
 
 # Deploy Docker Compose and Caddy configuration files
 - name: Deploy Caddy Compose file

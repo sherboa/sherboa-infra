@@ -1,0 +1,27 @@
+---
+# Sherboa persistent EBS storage configuration
+
+# Expected AWS EBS Volume ID.
+# Must be explicitly provided by the target environment.
+sherboa_data_volume_id: ""
+
+# Filesystem configuration
+sherboa_data_filesystem: ext4
+sherboa_data_filesystem_label: sherboa-data
+
+# Mount configuration
+sherboa_data_mount_point: /srv/sherboa-data
+sherboa_data_mount_options: defaults,nofail
+
+# Filesystem initialization
+# Formatting is disabled unless explicitly authorized.
+sherboa_data_format_enabled: false
+
+# Directory ownership
+sherboa_data_uid: 10001
+sherboa_data_gid: 10001
+sherboa_data_directory_mode: "0750"
+
+# Device discovery
+sherboa_data_device_max_attempts: 180
+sherboa_data_device_retry_interval: 2
