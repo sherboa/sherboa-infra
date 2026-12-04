@@ -29,8 +29,13 @@ variable "operator_user_name" {
   type        = string
 }
 
-variable "ec2_instance_arn" {
-  description = "ARN of the EC2 instance the operator can access."
+variable "project_name" {
+  description = "Project tag used to scope operator SSM access."
+  type        = string
+}
+
+variable "environment" {
+  description = "Environment tag used to scope operator SSM access."
   type        = string
 }
 
@@ -40,6 +45,6 @@ variable "aws_region" {
 }
 
 variable "aws_account_id" {
-  description = "AWS account ID."
+  description = "AWS account ID used to scope AWS resource ARNs."
   type        = string
 }

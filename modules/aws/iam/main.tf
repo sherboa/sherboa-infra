@@ -80,7 +80,7 @@ resource "aws_iam_role_policy" "ecr_pull" {
 # ------------------------------------------------------------------------------
 
 resource "aws_iam_policy" "operator_ssm_access" {
-  name        = var.operator_policy_name
+  name = var.operator_policy_name
 
   policy = jsonencode({
     Version = "2012-10-17"
@@ -92,11 +92,22 @@ resource "aws_iam_policy" "operator_ssm_access" {
         Resource = "*"
       },
       {
-        Sid    = "StartSessionOnVM02"
+        Sid      = "StartSessionOnSherboaInstances"
+        Effect   = "Allow"
+        Action   = ["ssm:StartSession"]
+        Resource = "arn:aws:ec2:${var.aws_region}:${var.aws_account_id}:instance/*"
+        Condition = {
+          StringEquals = {
+            "ssm:resourceTag/Project"     = var.project_name
+            "ssm:resourceTag/Environment" = var.environment
+          }
+        }
+      },
+      {
+        Sid    = "StartSessionOnApprovedDocuments"
         Effect = "Allow"
         Action = ["ssm:StartSession"]
         Resource = [
-          var.ec2_instance_arn,
           "arn:aws:ssm:${var.aws_region}:${var.aws_account_id}:document/SSM-SessionManagerRunShell",
           "arn:aws:ssm:${var.aws_region}::document/AWS-StartSSHSession"
         ]

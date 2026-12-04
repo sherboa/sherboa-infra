@@ -4,6 +4,8 @@
 # Description: Instantiates the AWS infrastructure modules.
 # ==============================================================================
 
+data "aws_caller_identity" "current" {}
+
 module "networking" {
   source = "../../../modules/aws/networking"
 
@@ -59,12 +61,13 @@ module "iam" {
   role_name             = "SherboaEC2Role"
   instance_profile_name = var.iam_instance_profile_name
 
-  ecr_repository_arn = "arn:aws:ecr:us-east-1:557643338880:repository/sherboa-engine"
+  ecr_repository_arn = "arn:aws:ecr:${var.aws_region}:${data.aws_caller_identity.current.account_id}:repository/sherboa-engine"
 
   operator_policy_name = "SherboaSSMVM02SessionAccess"
   operator_user_name   = "juan"
 
-  ec2_instance_arn = "arn:aws:ec2:us-east-1:557643338880:instance/i-0cbc0ada0ece6db4c"
-  aws_region       = "us-east-1"
-  aws_account_id   = "557643338880"
+  project_name   = var.project_name
+  environment    = var.environment
+  aws_region     = var.aws_region
+  aws_account_id = data.aws_caller_identity.current.account_id
 }
