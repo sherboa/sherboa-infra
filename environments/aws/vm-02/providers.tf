@@ -1,4 +1,4 @@
-# AWS provider configuration for the production environment.
+# AWS provider configuration for VM-02.
 # Credentials are resolved through the standard AWS credential chain.
 
 provider "aws" {

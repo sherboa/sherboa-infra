@@ -1,11 +1,11 @@
 # ==============================================================================
 # Sherboa Infrastructure — AWS Production
 # File: variables.tf
-# Description: Declares input variables for the production environment.
+# Description: Declares input variables for the VM-02 environment.
 # ==============================================================================
 
 variable "aws_region" {
-  description = "AWS region where the production infrastructure will be deployed."
+  description = "AWS region where the VM-02 infrastructure will be deployed."
   type        = string
   default     = "us-east-1"
 }
@@ -23,7 +23,7 @@ variable "environment" {
 }
 
 variable "vpc_cidr" {
-  description = "CIDR block assigned to the production VPC."
+  description = "CIDR block assigned to the VM-02 VPC."
   type        = string
   default     = "10.0.0.0/16"
 }
@@ -46,7 +46,7 @@ variable "public_subnet_cidr" {
 # ------------------------------------------------------------------------------
 
 variable "cloudflare_ipv4_cidrs" {
-  description = "Cloudflare IPv4 CIDR ranges allowed to access the production origin."
+  description = "Cloudflare IPv4 CIDR ranges allowed to access the VM-02 origin."
   type        = set(string)
 }
 
@@ -56,7 +56,7 @@ variable "cloudflare_ipv4_cidrs" {
 # ------------------------------------------------------------------------------
 
 variable "instance_name" {
-  description = "Name assigned to the production EC2 instance."
+  description = "Name assigned to the VM-02 EC2 instance."
   type        = string
   default     = "sherboa-vm-02"
 }

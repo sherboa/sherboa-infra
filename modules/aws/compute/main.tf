@@ -68,12 +68,12 @@ resource "aws_instance" "sherboa" {
     http_tokens = "required"
   }
 
-  user_data = templatefile(
+  user_data = var.configure_data_volume_with_user_data ? templatefile(
     "${path.module}/scripts/mount-data-volume.sh.tftpl",
     {
       data_volume_id = aws_ebs_volume.data.id
     }
-  )
+  ) : null
 
   tags = {
     Name        = var.name

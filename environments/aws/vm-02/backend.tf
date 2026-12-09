@@ -1,4 +1,4 @@
-# S3 remote backend configuration for AWS production.
+# S3 remote backend configuration for AWS VM-02.
 # State locking uses Terraform's native S3 lockfile mechanism.
 
 terraform {

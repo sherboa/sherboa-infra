@@ -63,3 +63,8 @@ variable "data_volume_size" {
   type        = number
 }
 
+variable "configure_data_volume_with_user_data" {
+  description = "Whether EC2 user-data initializes and mounts the data volume."
+  type        = bool
+  default     = true
+}
