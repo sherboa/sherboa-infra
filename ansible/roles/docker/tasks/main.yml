@@ -27,6 +27,9 @@
     mode: "0644"
   notify: Update Docker APT package cache
 
+- name: Flush handlers to update Docker APT package cache
+  ansible.builtin.meta: flush_handlers
+
 - name: Install Docker Engine and plugins
   ansible.builtin.apt:
     name: "{{ docker_packages }}"

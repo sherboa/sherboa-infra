@@ -10,13 +10,26 @@
       "Resource": "*"
     },
     {
-      "Sid": "StartSessionOnVM02",
+      "Sid": "StartSessionOnSherboaInstances",
+      "Effect": "Allow",
+      "Action": [
+        "ssm:StartSession"
+      ],
+      "Resource": "arn:aws:ec2:us-east-1:557643338880:instance/*",
+      "Condition": {
+        "StringEquals": {
+          "ssm:resourceTag/Project": "sherboa",
+          "ssm:resourceTag/Environment": "production"
+        }
+      }
+    },
+    {
+      "Sid": "StartSessionWithApprovedDocuments",
       "Effect": "Allow",
       "Action": [
         "ssm:StartSession"
       ],
       "Resource": [
-        "arn:aws:ec2:us-east-1:557643338880:instance/i-0cbc0ada0ece6db4c",
         "arn:aws:ssm:us-east-1:557643338880:document/SSM-SessionManagerRunShell",
         "arn:aws:ssm:us-east-1::document/AWS-StartSSHSession"
       ]
@@ -30,6 +43,21 @@
         "ssmmessages:OpenDataChannel"
       ],
       "Resource": "arn:aws:ssm:*:*:session/${aws:userid}-*"
+    },
+    {
+      "Sid": "SendCommandToVM02",
+      "Effect": "Allow",
+      "Action": "ssm:SendCommand",
+      "Resource": [
+        "arn:aws:ec2:us-east-1:557643338880:instance/i-0cbc0ada0ece6db4c",
+        "arn:aws:ssm:us-east-1::document/AWS-RunShellScript"
+      ]
+    },
+    {
+      "Sid": "GetCommandInvocation",
+      "Effect": "Allow",
+      "Action": "ssm:GetCommandInvocation",
+      "Resource": "*"
     }
   ]
 }
