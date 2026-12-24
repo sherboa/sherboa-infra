@@ -1,0 +1,7 @@
+---
+- name: Configure Sherboa persistent EBS storage
+  hosts: sherboa
+  become: true
+  gather_facts: true
+  roles:
+    - sherboa-storage
