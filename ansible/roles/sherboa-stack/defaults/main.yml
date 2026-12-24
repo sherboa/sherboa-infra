@@ -25,3 +25,11 @@ sherboa_caddy_compose_src: "{{ playbook_dir }}/../../docker/caddy/compose.yml"
 sherboa_caddyfile_src: "{{ playbook_dir }}/../../docker/caddy/Caddyfile"
 sherboa_engine_compose_src: "{{ playbook_dir }}/../../docker/sherboa-engine/compose.yml"
 
+# Amazon ECR configuration
+sherboa_ecr_registry: "557643338880.dkr.ecr.us-east-1.amazonaws.com"
+sherboa_ecr_region: us-east-1
+sherboa_ecr_repository: sherboa-engine
+sherboa_engine_image_tag: ""
+
+# Docker Compose configuration
+sherboa_engine_compose_project: sherboa-engine

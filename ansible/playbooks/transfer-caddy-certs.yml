@@ -1,0 +1,48 @@
+---
+- name: Read existing Cloudflare Origin CA certificates from VM-02
+  hosts: sherboa-vm-02
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Read Origin CA certificate
+      ansible.builtin.slurp:
+        src: /srv/sherboa-caddy/certs/origin.pem
+      register: sherboa_origin_cert
+      no_log: true
+
+    - name: Read Origin CA private key
+      ansible.builtin.slurp:
+        src: /srv/sherboa-caddy/certs/origin-key.pem
+      register: sherboa_origin_key
+      no_log: true
+
+- name: Install Cloudflare Origin CA certificates on VM-03
+  hosts: sherboa-vm-03
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Create Caddy certificates directory
+      ansible.builtin.file:
+        path: /srv/sherboa-caddy/certs
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+
+    - name: Install Origin CA certificate
+      ansible.builtin.copy:
+        content: "{{ hostvars['sherboa-vm-02']['sherboa_origin_cert']['content'] | b64decode }}"
+        dest: /srv/sherboa-caddy/certs/origin.pem
+        owner: root
+        group: root
+        mode: "0644"
+      no_log: true
+
+    - name: Install Origin CA private key
+      ansible.builtin.copy:
+        content: "{{ hostvars['sherboa-vm-02']['sherboa_origin_key']['content'] | b64decode }}"
+        dest: /srv/sherboa-caddy/certs/origin-key.pem
+        owner: root
+        group: root
+        mode: "0600"
+      no_log: true

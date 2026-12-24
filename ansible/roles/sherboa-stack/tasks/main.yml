@@ -18,6 +18,35 @@
       {{ sherboa_engine_data_dir }} is not a mounted filesystem.
       Refusing to deploy Sherboa Engine on the root filesystem.
 
+# Validate production image configuration
+- name: Validate Engine image tag
+  ansible.builtin.assert:
+    that:
+      - sherboa_engine_image_tag | length > 0
+    fail_msg: "sherboa_engine_image_tag must be defined."
+
+# Authenticate Docker with Amazon ECR
+- name: Retrieve Amazon ECR authorization token
+  ansible.builtin.command:
+    argv:
+      - aws
+      - ecr
+      - get-login-password
+      - --region
+      - "{{ sherboa_ecr_region }}"
+  register: sherboa_ecr_token
+  changed_when: false
+  no_log: true
+
+- name: Authenticate Docker with Amazon ECR
+  community.docker.docker_login:
+    registry_url: "{{ sherboa_ecr_registry }}"
+    username: AWS
+    password: "{{ sherboa_ecr_token.stdout }}"
+    config_path: /root/.docker/config.json
+    reauthorize: true
+  no_log: true
+
 # Install dependencies required by community.docker
 - name: Install Docker module dependencies
   ansible.builtin.apt:
@@ -90,3 +119,46 @@
     force: false
     state: present
 
+# Deploy Sherboa Engine and Worker
+- name: Deploy Sherboa Engine and Worker
+  community.docker.docker_compose_v2:
+    project_name: "{{ sherboa_engine_compose_project }}"
+    project_src: "{{ sherboa_engine_dir }}"
+    files:
+      - compose.yml
+    state: present
+    pull: always
+    recreate: auto
+    remove_orphans: true
+  environment:
+    IMAGE_TAG: "{{ sherboa_engine_image_tag }}"
+
+# Validate Cloudflare Origin CA certificates
+- name: Validate Caddy Origin CA certificate files
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - /srv/sherboa-caddy/certs/origin.pem
+    - /srv/sherboa-caddy/certs/origin-key.pem
+  register: sherboa_caddy_cert_files
+
+- name: Require Caddy Origin CA certificate and private key
+  ansible.builtin.assert:
+    that:
+      - sherboa_caddy_cert_files.results | length == 2
+      - sherboa_caddy_cert_files.results | map(attribute='stat.exists') | min
+    fail_msg: >-
+      Caddy Origin CA certificate or private key is missing.
+      Refusing to start Caddy.
+
+# Deploy Caddy reverse proxy
+- name: Deploy Caddy
+  community.docker.docker_compose_v2:
+    project_name: sherboa_caddy
+    project_src: "{{ sherboa_caddy_dir }}"
+    files:
+      - compose.yml
+    state: present
+    pull: missing
+    recreate: auto
+    remove_orphans: true
